@@ -1,3 +1,6 @@
+import 'web_speech_stub.dart'
+    if (dart.library.js_interop) 'web_speech_web.dart' as web_speech;
+
 /// Status returned by speech-to-text and text-to-speech adapters.
 class SpeechAdapterStatus {
   const SpeechAdapterStatus({
@@ -23,7 +26,8 @@ abstract interface class SpeechService {
   Future<void> stopSpeaking();
 }
 
-/// Honest preview stub for speech features prior to Phase 2 audio integration.
+/// Speech adapter using browser Web Speech API on Web and honest stubs on
+/// platforms awaiting local TTS/STT engines.
 class PendingSpeechService implements SpeechService {
   const PendingSpeechService();
 
@@ -31,7 +35,7 @@ class PendingSpeechService implements SpeechService {
   bool get isSttReady => false;
 
   @override
-  bool get isTtsReady => false;
+  bool get isTtsReady => web_speech.isWebSpeechSupported();
 
   @override
   Future<SpeechAdapterStatus> startListening({
@@ -50,15 +54,38 @@ class PendingSpeechService implements SpeechService {
   @override
   Future<SpeechAdapterStatus> speak({
     required String text,
-    required String languageCode,
+    String languageCode = 'hi-IN',
   }) async {
-    return const SpeechAdapterStatus(
-      isAvailable: false,
-      message:
-          'Audio playback (SpeechService.speak) requires a local TTS engine or verified voice pack.',
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      return const SpeechAdapterStatus(
+        isAvailable: false,
+        message: 'Please enter a Hindi sentence to play audio.',
+      );
+    }
+
+    final normalized = languageCode.trim().toLowerCase();
+    if (normalized.startsWith('sat')) {
+      return const SpeechAdapterStatus(
+        isAvailable: false,
+        message:
+            'Santali audio playback requires a verified Santali voice pack or recorded audio.',
+      );
+    }
+
+    final resolvedLang = normalized == 'hi' ? 'hi-IN' : languageCode;
+    final result = await web_speech.speakWithBrowser(
+      text: trimmed,
+      lang: resolvedLang,
+    );
+    return SpeechAdapterStatus(
+      isAvailable: result.isAvailable,
+      message: result.message,
     );
   }
 
   @override
-  Future<void> stopSpeaking() async {}
+  Future<void> stopSpeaking() async {
+    web_speech.stopWebSpeech();
+  }
 }

@@ -37,6 +37,7 @@ build/
 # Local environment & credentials
 .env
 .env.*
+.vercel/
 *.key
 *.pem
 *.keystore

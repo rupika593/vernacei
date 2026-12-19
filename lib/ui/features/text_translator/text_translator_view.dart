@@ -78,11 +78,18 @@ class _TextTranslatorViewState extends State<TextTranslatorView> {
 
   Future<void> _handleSpeak({required bool target}) async {
     final text = target
-        ? (widget.viewModel.lastTranslationResult?.translatedText ?? '')
+        ? (widget.viewModel.lastTranslationResult?.translatedText ?? '').trim()
         : _controller.text.trim();
-    final lang = target
+    final rawLang = target
         ? widget.viewModel.languagePair.targetCode
         : widget.viewModel.languagePair.sourceCode;
+
+    if (!target && text.isEmpty) {
+      _showMessage('Please enter a Hindi sentence to play audio.');
+      return;
+    }
+
+    final lang = rawLang == 'hi' ? 'hi-IN' : rawLang;
     final message = await widget.viewModel.speakText(
       text: text,
       languageCode: lang,
